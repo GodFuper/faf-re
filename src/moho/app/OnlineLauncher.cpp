@@ -3503,7 +3503,10 @@ void moho::ONLINE_Frame()
     }
   }
   // Signed in: into FAF's lobby and our control services' event streams; signed out: out of them.
-  if (s.SignedIn() && !s.lobbyStarted) {
+  // When an external launcher started the game (/gpgnet), it already owns the player's FAF lobby session;
+  // connecting here too would sign the external launcher out ("signed in elsewhere").
+  static const bool externalLauncher = moho::CFG_GetArgOption("/gpgnet", 1, nullptr);
+  if (!externalLauncher && s.SignedIn() && !s.lobbyStarted) {
     s.lobby.Connect(s.Tokens());
     s.lobbyStarted = true;
     for (const std::string& address : ControlServiceAddresses()) {
