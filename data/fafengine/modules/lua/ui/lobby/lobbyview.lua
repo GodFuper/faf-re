@@ -38,8 +38,13 @@ end
 
 --- Whether the menu of a player's slot can add them to the friends or remove them (a FAF id, signed in).
 local function CanFriend(api, player)
-    return player and player.Human and player.OwnerID ~= api.LocalPlayerID() and
-        rawget(_G, 'FafOnline_SetFriend') ~= nil and string.find(tostring(player.OwnerID), '^%d+$') ~= nil
+    if not (player and player.Human and player.OwnerID ~= api.LocalPlayerID() and
+        rawget(_G, 'FafOnline_SetFriend') ~= nil and string.find(tostring(player.OwnerID), '^%d+$') ~= nil) then
+        return false
+    end
+    local getStatus = rawget(_G, 'FafOnline_Status')
+    local status = getStatus and getStatus() or nil
+    return status ~= nil and status.lobby == 'signedin'
 end
 
 --- A player's own name colour (aarrggbb), when the engine has proven one for them in this lobby.
