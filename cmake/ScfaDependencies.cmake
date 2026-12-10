@@ -194,14 +194,15 @@ endfunction()
 # libjuice (MPL-2.0): the ICE agent behind src/netlink (issue #228). The tag's
 # source archive; cmake/deps/libjuice builds it.
 set(_scfa_download_libjuice
-    "https://github.com/paullouisageneau/libjuice/archive/refs/tags/v1.7.4.tar.gz"
-    "95c088862aa1b88b73d62aa99577135010eb768fcafb252d13aa85a8515ef798"
-    "libjuice-1.7.4"
-    "libjuice-1.7.4.tar.gz")
+    "https://github.com/paullouisageneau/libjuice/archive/refs/tags/v1.7.6.tar.gz"
+    "eeff67ebd5c163e219d93dc1957ec0c60bf9d9e3df5fcf4e7560fdd71d4db062"
+    "libjuice-1.7.6"
+    "libjuice-1.7.6.tar.gz")
 # libdatachannel (MPL-2.0) and what it needs for WebRTC data channels (issue
 # #238): usrsctp (BSD-3-Clause) and plog (MIT) at the commits libdatachannel
 # 0.24.6 pins as submodules, Mbed TLS 3.6 LTS (Apache-2.0) for DTLS. Its
-# libjuice submodule is the v1.7.4 tag above, so it uses scfa_juice.
+# libjuice submodule is the v1.7.4 tag; it uses scfa_juice (1.7.6 above) instead,
+# whose public headers are the same as 1.7.4's.
 # cmake/deps/libdatachannel builds them.
 set(_scfa_download_libdatachannel
     "https://github.com/paullouisageneau/libdatachannel/archive/refs/tags/v0.24.6.tar.gz"
@@ -380,7 +381,7 @@ function(_scfa_download_tree name)
     list(GET _scfa_download_${name} 2 _root)
   endif()
   # An optional fourth entry names the cached archive, for URLs whose file
-  # name says nothing (a tag archive is just "v1.7.4.tar.gz").
+  # name says nothing (a tag archive is just "v1.7.6.tar.gz").
   if(_n GREATER 3)
     list(GET _scfa_download_${name} 3 _file)
   else()
@@ -433,8 +434,25 @@ function(scfa_dependency_download name)
   if(SCFA_DEPENDENCIES_ONLY AND NOT name IN_LIST SCFA_DEPENDENCIES_ONLY)
     return()
   endif()
-  if(EXISTS "${SCFA_DEPENDENCIES_DIR}/${name}")
-    return()  # downloaded earlier, or a tree made before this script
+  set(_dir "${SCFA_DEPENDENCIES_DIR}/${name}")
+  if(EXISTS "${_dir}")
+    # A tree this script extracted records its archive's checksum (in .faf-download before 2026-12-08). When the pin
+    # has moved to another version since, the tree is extracted again (and its patches applied again); a tree without
+    # the record (made before this script) is kept as it is.
+    set(_record "${_dir}/.scfa-download")
+    if(NOT EXISTS "${_record}")
+      set(_record "${_dir}/.faf-download")
+    endif()
+    if(NOT EXISTS "${_record}")
+      return()
+    endif()
+    file(STRINGS "${_record}" _have LIMIT_COUNT 1)
+    list(GET _scfa_download_${name} 1 _want)
+    if(_have STREQUAL _want)
+      return()
+    endif()
+    message(STATUS "Dependencies: ${name} is pinned to another archive now; extracting it again")
+    file(REMOVE_RECURSE "${_dir}")
   endif()
   _scfa_download_tree(${name})
 endfunction()
@@ -562,8 +580,8 @@ scfa_dependency_patches(WildMagic3p8 submodule
 scfa_dependency_patches(zlib-1.2.3 submodule
   zlib_1_2_3_scfa_required.patch)
 scfa_dependency_patches(libjuice download
-  libjuice_1_7_4_scfa_turn_release.patch
-  libjuice_1_7_4_scfa_consent_requests.patch)
+  libjuice_1_7_6_scfa_turn_release.patch
+  libjuice_1_7_6_scfa_consent_requests.patch)
 scfa_dependency_patches(libdatachannel download
   libdatachannel_0_24_6_scfa_algorithm_include.patch)
 scfa_dependency_patches(SDL3 download

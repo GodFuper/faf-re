@@ -1,4 +1,4 @@
-# libjuice 1.7.4 (MPL-2.0, dependencies/libjuice/LICENSE): the ICE agent
+# libjuice 1.7.6 (MPL-2.0, dependencies/libjuice/LICENSE): the ICE agent
 # (RFC 8445, STUN, TURN) behind src/netlink. dependencies/libjuice is the
 # unmodified tag archive, see cmake/ScfaDependencies.cmake. Built here as one
 # static library with the engine's code generation; libjuice's own

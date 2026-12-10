@@ -1,6 +1,6 @@
-# FAF libjuice 1.7.4 patch: consent from the peer's checks
+# libjuice 1.7.6 patch: consent from the peer's checks
 
-Baseline: the libjuice 1.7.4 release archive with `libjuice_1_7_4_scfa_turn_release.patch` applied. `cmake/FafDependencies.cmake` applies both at configure time, in that order.
+Baseline: the libjuice 1.7.6 release archive with `libjuice_1_7_6_scfa_turn_release.patch` applied. `cmake/ScfaDependencies.cmake` applies both at configure time, in that order. Written against 1.7.4 and carried to 1.7.6 unchanged (1.7.6 changed no consent code).
 
 ## Patch scope
 
@@ -30,4 +30,4 @@ The games above ran in a lab whose routers lost ARP on the lossy lines and then 
 
 libjuice answers a request it has seen before (only responses are matched to its own transaction ids), so without the guard a check captured on the path and sent again would keep consent alive after the peer had gone. libjuice gives every consent check a new random transaction id (RFC 7675 5.1 requires it), so only retransmissions and replays repeat one, and the peer's own checks still count. RFC 7675 section 8 considers only off-path attackers, who cannot make an authenticated request either. The guard stops a plain replay, not an attacker who cycles through many captured checks.
 
-Not reported upstream yet. The patch applies to libjuice master (1.7.6); libjuice's own tests with the option on and off are still to run.
+Not reported upstream: libjuice follows RFC 7675 here, so this is at most an opt-in feature request. libjuice's own tests on 1.7.6 with both patches give the same result as stock 1.7.6 (22 passes; the server test fails in both when port 3478 is taken on the test machine).

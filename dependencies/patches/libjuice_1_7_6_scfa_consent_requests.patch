@@ -1,7 +1,7 @@
 diff -ruN a/include/juice/juice.h b/include/juice/juice.h
---- a/include/juice/juice.h	2026-12-07 17:37:30.553306800 +0500
-+++ b/include/juice/juice.h	2026-12-07 17:37:30.569307400 +0500
-@@ -116,6 +116,11 @@
+--- a/include/juice/juice.h
++++ b/include/juice/juice.h
+@@ -116,6 +116,11 @@ typedef struct juice_config {
  
  	void *user_ptr;
  
@@ -14,9 +14,9 @@ diff -ruN a/include/juice/juice.h b/include/juice/juice.h
  
  JUICE_EXPORT juice_agent_t *juice_create(const juice_config_t *config);
 diff -ruN a/src/agent.c b/src/agent.c
---- a/src/agent.c	2026-12-07 17:37:30.554306300 +0500
-+++ b/src/agent.c	2026-12-07 17:37:30.581307100 +0500
-@@ -98,6 +98,7 @@
+--- a/src/agent.c
++++ b/src/agent.c
+@@ -98,6 +98,7 @@ juice_agent_t *agent_create(const juice_config_t *config) {
  	bool alloc_failed = false;
  	agent->ice_tcp_mode = JUICE_ICE_TCP_MODE_NONE;
  	agent->config.concurrency_mode = config->concurrency_mode;
@@ -24,7 +24,7 @@ diff -ruN a/src/agent.c b/src/agent.c
  	agent->config.stun_server_host = alloc_string_copy(config->stun_server_host, &alloc_failed);
  	agent->config.stun_server_port = config->stun_server_port;
  	agent->config.bind_address = alloc_string_copy(config->bind_address, &alloc_failed);
-@@ -1546,6 +1547,28 @@
+@@ -1556,6 +1557,28 @@ int agent_process_stun_binding(juice_agent_t *agent, const stun_message_t *msg,
  			JLOG_ERROR("Failed to send STUN Binding response");
  			return -1;
  		}
@@ -54,9 +54,9 @@ diff -ruN a/src/agent.c b/src/agent.c
  		// RFC 8445: If the state of that pair is Succeeded, nothing further is done. If the state
  		// of that pair is In-Progress, [...] the agent MUST [...] trigger a new connectivity check
 diff -ruN a/src/ice.h b/src/ice.h
---- a/src/ice.h	2026-12-07 17:37:30.565307600 +0500
-+++ b/src/ice.h	2026-12-07 17:37:30.583305900 +0500
-@@ -72,6 +72,8 @@
+--- a/src/ice.h
++++ b/src/ice.h
+@@ -72,6 +72,8 @@ typedef enum ice_candidate_pair_state {
  	ICE_CANDIDATE_PAIR_STATE_FROZEN,
  } ice_candidate_pair_state_t;
  
@@ -65,7 +65,7 @@ diff -ruN a/src/ice.h b/src/ice.h
  typedef struct ice_candidate_pair {
  	ice_candidate_t *local;
  	ice_candidate_t *remote;
-@@ -80,6 +82,10 @@
+@@ -80,6 +82,10 @@ typedef struct ice_candidate_pair {
  	bool nominated;
  	bool nomination_requested;
  	timestamp_t consent_expiry;

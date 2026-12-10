@@ -1,7 +1,7 @@
 diff -ruN a/src/agent.c b/src/agent.c
 --- a/src/agent.c
 +++ b/src/agent.c
-@@ -157,6 +157,42 @@
+@@ -157,6 +157,42 @@ error:
  	return NULL;
  }
  
@@ -44,7 +44,7 @@ diff -ruN a/src/agent.c b/src/agent.c
  void agent_destroy(juice_agent_t *agent) {
  	JLOG_DEBUG("Destroying agent");
  
-@@ -166,6 +202,7 @@
+@@ -166,6 +202,7 @@ void agent_destroy(juice_agent_t *agent) {
  	}
  
  	if (agent->conn_impl) {
