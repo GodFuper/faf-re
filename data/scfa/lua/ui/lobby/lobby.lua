@@ -423,3 +423,22 @@ do
         WARN('scfa-re lobby: not installed: ' .. tostring(problem))
     end
 end
+
+-- Unify lobby windowed mode with the Windowed Menu & Lobby option (windowedmenu.lua).
+do
+    local env = getfenv(1)
+    local WindowedMenu = import('/scfa/modules/lua/ui/windowedmenu.lua')
+    if type(rawget(env, 'SetWindowedLobby')) == 'function' then
+        rawset(env, 'SetWindowedLobby', function(windowed)
+            WindowedMenu.Apply(windowed)
+        end)
+    end
+    local oldReallyCreateLobby = rawget(env, 'ReallyCreateLobby')
+    if type(oldReallyCreateLobby) == 'function' then
+        rawset(env, 'ReallyCreateLobby', function(...)
+            local results = { oldReallyCreateLobby(unpack(arg)) }
+            WindowedMenu.ApplyIfInMenu()
+            return unpack(results)
+        end)
+    end
+end

@@ -205,6 +205,8 @@ function CreateWldUIProvider()
         made.StopLoadingDialog = function(self)
             GetCursor():Show()
         end
+    else
+        import('/scfa/modules/lua/ui/windowedmenu.lua').RestoreForGame()
     end
 end
 

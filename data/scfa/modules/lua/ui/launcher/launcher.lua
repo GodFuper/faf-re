@@ -4052,6 +4052,7 @@ function CreateUI(buildFafMenu)
     import('/lua/ui/game/gamemain.lua').supressExitDialog = false
     -- No profile yet: one made at once (FAF's main menu asked for a name first), named after the FAF login later.
     EnsureProfile()
+    import('/scfa/modules/lua/ui/windowedmenu.lua').ApplyIfInMenu()
     Cleanup()
     local launcher = setmetatable({ buildFafMenu = buildFafMenu, page = 'online' }, Launcher)
     current = launcher

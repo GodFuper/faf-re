@@ -53,4 +53,10 @@ do
             description = "UI Scale follows the scale Windows uses on the display the game is on (Settings, Display, Scale): 150 % there gives 150 % here. Moving the window to another display changes it.",
         }
     end
+    if not Tooltips.options_windowed_menu then
+        Tooltips.options_windowed_menu = {
+            title = "Windowed Menu & Lobby",
+            description = "Automatically switches to windowed mode in the menu and lobby, restoring your Primary Adapter display mode when a match starts.",
+        }
+    end
 end
