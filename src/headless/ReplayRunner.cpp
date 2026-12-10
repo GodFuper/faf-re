@@ -27,6 +27,7 @@
 #include <string_view>
 #include <type_traits>
 #include <memory>
+#include <vector>
 
 #include "gpg/core/algorithms/MD5.h"
 #include "gpg/core/containers/ReadArchive.h"
@@ -54,6 +55,7 @@
 #include "moho/sim/Sim.h"
 #include "moho/sim/SimDebugCommandRegistrations.h"
 #include "moho/sim/SimDriver.h"
+#include "moho/sim/SimBeatTimes.h"
 #include "moho/sim/SimKeyframe.h"
 #include "moho/sim/WldSessionInfo.h"
 #include "moho/unit/core/Unit.h"
@@ -185,6 +187,49 @@ namespace scfa::headless
     ) noexcept
     {
       return (digest.vals[0] | digest.vals[1] | digest.vals[2] | digest.vals[3]) == 0u;
+    }
+
+    /**
+     * `--tick-times`: each beat's time on the sim thread, in microseconds, one per line, and one summary line on stdout
+     * (mean, p50, p95, p99, max in milliseconds; total in seconds).
+     */
+    void WriteTickTimes(
+      const std::string& path,
+      const char* const label,
+      std::vector<std::uint64_t> times
+    )
+    {
+      if (std::FILE* const file = std::fopen(path.c_str(), "w"); file != nullptr) {
+        for (const std::uint64_t ns : times) {
+          std::println(file, "{:.1f}", static_cast<double>(ns) / 1000.0);
+        }
+        std::fclose(file);
+      }
+      if (times.empty()) {
+        std::println("[{}] tick times: no beats", label);
+        return;
+      }
+      std::uint64_t total = 0;
+      for (const std::uint64_t ns : times) {
+        total += ns;
+      }
+      std::sort(times.begin(), times.end());
+      const auto at = [&times](const double q) {
+        return static_cast<double>(times[static_cast<std::size_t>(q * static_cast<double>(times.size() - 1u))]) / 1e6;
+      };
+      std::println(
+        "[{}] tick times: {} beats, mean {:.3f} ms, p50 {:.3f} ms, p95 {:.3f} ms, p99 {:.3f} ms, max {:.3f} ms, total "
+        "{:.2f} s",
+        label,
+        times.size(),
+        static_cast<double>(total) / 1e6 / static_cast<double>(times.size()),
+        at(0.50),
+        at(0.95),
+        at(0.99),
+        static_cast<double>(times.back()) / 1e6,
+        static_cast<double>(total) / 1e9
+      );
+      std::fflush(stdout);
     }
 
     /** When and how often one top-level `Sync` key was present. */
@@ -937,6 +982,9 @@ namespace scfa::headless
       result.error = "cannot write " + options.digestPath;
       return result;
     }
+    if (!options.tickTimesPath.empty()) {
+      moho::SIM_BeatTimesStart();
+    }
 
     // `--keyframe-every`: the sim saved between beats, as a saved game is.
     std::unique_ptr<CReplayKeyframes> keyframes;
@@ -1339,6 +1387,9 @@ namespace scfa::headless
       std::fflush(stdout);
     }
     effectOps.Finish(label);
+    if (!options.tickTimesPath.empty()) {
+      WriteTickTimes(options.tickTimesPath, label, moho::SIM_BeatTimesTake());
+    }
     if (digestFile != nullptr) {
       std::fclose(digestFile);
     }

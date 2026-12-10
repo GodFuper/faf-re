@@ -3,6 +3,10 @@
 #include "moho/unit/core/TargetGathers.h"
 #include "moho/sim/SimPrivate2.h"
 #include "moho/sim/SimEditorHook.h"
+#include "moho/sim/SimBeatTimes.h"
+#include <vector>
+#include <mutex>
+#include <chrono>
 #include "moho/core/PartSlab.h"
 #include "moho/render/lights/SimLights.h"
 
@@ -1457,6 +1461,55 @@ namespace
 // Engine addition (moho/sim/SimEditorHook.h): the map editor's per-beat hook, never set in the game.
 std::atomic<moho::SimBeforeBeatHook> moho::gSimBeforeBeat{nullptr};
 
+// Engine addition (moho/sim/SimBeatTimes.h): per-beat times for headless --tick-times.
+namespace
+{
+  std::atomic<bool> gBeatTimesOn{false};
+  std::mutex gBeatTimesLock;
+  std::vector<std::uint64_t> gBeatTimes;
+
+  [[nodiscard]] std::uint64_t SteadyNanoseconds() noexcept
+  {
+    return static_cast<std::uint64_t>(
+      std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now().time_since_epoch()).count()
+    );
+  }
+} // namespace
+
+void moho::SIM_BeatTimesStart()
+{
+  const std::lock_guard<std::mutex> lock(gBeatTimesLock);
+  gBeatTimes.clear();
+  gBeatTimes.reserve(1u << 16);
+  gBeatTimesOn.store(true, std::memory_order_relaxed);
+}
+
+std::vector<std::uint64_t> moho::SIM_BeatTimesTake()
+{
+  const std::lock_guard<std::mutex> lock(gBeatTimesLock);
+  gBeatTimesOn.store(false, std::memory_order_relaxed);
+  return std::move(gBeatTimes);
+}
+
+std::uint64_t moho::SIM_BeatTimeBegin() noexcept
+{
+  return gBeatTimesOn.load(std::memory_order_relaxed) ? SteadyNanoseconds() : 0u;
+}
+
+void moho::SIM_BeatTimeEnd(
+  const std::uint64_t begin
+)
+{
+  if (begin == 0u) {
+    return;
+  }
+  const std::uint64_t elapsed = SteadyNanoseconds() - begin;
+  const std::lock_guard<std::mutex> lock(gBeatTimesLock);
+  if (gBeatTimesOn.load(std::memory_order_relaxed)) {
+    gBeatTimes.push_back(elapsed);
+  }
+}
+
 /**
  * Address: 0x00749F40 (FUN_00749F40)
  *
@@ -1479,6 +1532,16 @@ void Sim::AdvanceBeat(
 )
 {
   (void)amt; // Binary implementation does not consume this parameter at 0x00749F40.
+
+  // Engine addition (SimBeatTimes.h, headless --tick-times): this beat's time on the sim thread, when a tool asks.
+  struct SBeatTimeScope
+  {
+    std::uint64_t mBegin = SIM_BeatTimeBegin();
+    ~SBeatTimeScope()
+    {
+      SIM_BeatTimeEnd(mBegin);
+    }
+  } beatTimeScope;
 
   CPartSlab::ResetThread(); // engine addition (sim_UnitParts): no part scope a script error left open lives on
 

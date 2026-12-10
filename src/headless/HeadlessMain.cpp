@@ -188,7 +188,8 @@ namespace
     std::println(
       "usage: headless --replay <file.scfareplay> /init <init.lua> [options]\n  --focus <army|-1>         army whose "
       "view the sim builds (0-based; -1 observer, default)\n  --digests <file>          write \"beat md5\" for every "
-      "checksummed beat\n  --sync-keys <file>        write every top-level Lua Sync key seen, with beat counts\n  "
+      "checksummed beat\n  --tick-times <file>       write each beat's sim-thread time in microseconds; prints "
+      "p50/p95/p99\n  --sync-keys <file>        write every top-level Lua Sync key seen, with beat counts\n  "
       "--sync-dump <file>        write each beat's Lua Sync bytes (tools/sync-routing/compare.py)\n  --sync-allies "
       "<file>      write each army's allies on the first beat and when they change\n                            "
       "(tools/sync-routing/policy_gen.py)\n  --lua-routing-dump <pre>  with --lua-routing: each view's Sync bytes, to "
@@ -391,6 +392,7 @@ int HEADLESS_Main(
     (void)ReadIntOption("--stop-beat", options.live.stopBeat, bad);
   }
   (void)ReadOption("--digests", options.digestPath);
+  (void)ReadOption("--tick-times", options.tickTimesPath);
   (void)ReadOption("--effect-ops", options.effectOpsPath);       // plan WP9.1
   (void)ReadOption("--effect-record", options.effectRecordPath); // plan WP9.1
   (void)ReadOption("--sync-keys", options.syncKeysPath);

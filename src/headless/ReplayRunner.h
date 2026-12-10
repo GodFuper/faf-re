@@ -28,6 +28,7 @@ namespace scfa::headless
     int rejoinSource = -1;         // when set: play as this source of a live game (CRejoinFeed.h)
     int rejoinBeat = 0;            // with `rejoinSource`: the beat the driver takes over
     std::string digestPath;        // when set: one "beat digest" line per checksummed beat
+    std::string tickTimesPath;     // when set: each beat's time on the sim thread in microseconds, one per line
     std::string effectOpsPath;     // plan WP9.1: when set, the sim's effect operations per beat (ReplayEffectOps.h)
     std::string effectRecordPath;  // plan WP9.1: when set, those operations encoded for replication, per beat
     std::string syncKeysPath;      // when set: every top-level Lua `Sync` key seen, with beat counts
