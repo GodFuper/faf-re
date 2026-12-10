@@ -486,6 +486,26 @@ namespace moho
   );
   std::uint32_t gReconSkipGeneration = 1u;
 
+  /// Engine addition: ReconTick's unit walk and the blip map are both in source-id order, so one cursor that moves
+  /// forward through the map finds every unit's blips, instead of one tree descent per unit and army.
+  bool sim_ReconMergeWalk = true;
+  TConVar<bool> gTConVar_sim_ReconMergeWalk(
+    "sim_ReconMergeWalk",
+    "The recon tick finds each unit's blips with a cursor that walks the id-ordered blip map along with the "
+    "id-ordered unit walk, instead of a tree lookup per unit and army (same blips).",
+    &sim_ReconMergeWalk
+  );
+  bool sim_ReconMergeCheck = false;
+  TConVar<bool> gTConVar_sim_ReconMergeCheck(
+    "sim_ReconMergeCheck",
+    "With sim_ReconMergeWalk, also look every range up in the tree and log a RECONMERGE mismatch when they differ "
+    "(slow; for tests).",
+    &sim_ReconMergeCheck
+  );
+  /// Bumped by every erase from a blip map that ReconTick's own walk doesn't make (Flush, ReconFlushBlipsInRect, which
+  /// Lua can reach from an intel callback during the walk): the cursor then finds its place again by a lookup.
+  std::uint64_t gReconMapOutsideErases = 0u;
+
   bool sim_BlipPoseHint = true;
   TConVar<bool> gTConVar_sim_BlipPoseHint(
     "sim_BlipPoseHint",
@@ -705,6 +725,7 @@ CAiReconDBImpl::~CAiReconDBImpl()
  */
 void CAiReconDBImpl::Flush()
 {
+  ++gReconMapOutsideErases; // engine addition, sim_ReconMergeWalk
   for (ReconBlip* const blip : mTempBlips) {
     if (!blip) {
       continue;
@@ -852,6 +873,38 @@ void CAiReconDBImpl::ReconTick(
 
   fa::vector<SNewBlip> pendingNewBlips{};
   std::size_t queryIndex = 0; // sim_ReconQueryCache: this unit's place among the queried ones
+  // sim_ReconMergeWalk: the first map entry not below the last unit looked up. Only GenerateNewBlips, after the walk,
+  // inserts; erases inside a unit's range leave the range's end alone (UpdateBlips relies on the same); any other
+  // erase bumps gReconMapOutsideErases and the cursor is found again.
+  const bool mergeWalk = sim_ReconMergeWalk;
+  auto mergeCursor = mBlipMap.begin();
+  std::uint64_t mergeErases = gReconMapOutsideErases;
+  const auto findRange = [&](Unit* const unit) -> std::pair<ReconBlipMap::iterator, ReconBlipMap::iterator> {
+    if (!mergeWalk) {
+      return FindReconBlipRange(this, unit);
+    }
+    const std::uint32_t id = GetSourceEntityId(unit);
+    if (mergeErases != gReconMapOutsideErases) {
+      mergeCursor = mBlipMap.lower_bound(MakeReconProbeKey(id));
+      mergeErases = gReconMapOutsideErases;
+    }
+    while (mergeCursor != mBlipMap.end() && mergeCursor->first.sourceEntityId < id) {
+      ++mergeCursor;
+    }
+    const auto first = mergeCursor;
+    while (mergeCursor != mBlipMap.end() && mergeCursor->first.sourceEntityId == id) {
+      ++mergeCursor;
+    }
+    if (sim_ReconMergeCheck) {
+      const auto tree = FindReconBlipRange(this, unit);
+      if (tree.first != first || tree.second != mergeCursor) {
+        gpg::Logf("RECONMERGE mismatch: army %d unit 0x%08x", mArmy->mConstDat.mArmyIndex, id);
+        mergeCursor = tree.second;
+        return tree;
+      }
+    }
+    return {first, mergeCursor};
+  };
   if (mSim->mEntityDB) {
     // 0x005C104C: `CUnitIterAllArmies(Sim*)` walks only the unit-family prefix
     // of `mAllUnits`, in id order; blips, projectiles and props never enter.
@@ -879,7 +932,7 @@ void CAiReconDBImpl::ReconTick(
       }
 
       const EReconFlags detectFlags = ReconTickQuery(this, unit, queryIndex++);
-      auto [rangeBegin, rangeEnd] = FindReconBlipRange(this, unit);
+      auto [rangeBegin, rangeEnd] = findRange(unit);
       if (detectFlags != RECON_None) {
         if (rangeBegin == rangeEnd) {
           AppendPendingNewBlip(pendingNewBlips, unit, 0u, detectFlags);
@@ -2532,6 +2585,7 @@ void CAiReconDBImpl::ReconFlushBlipsInRect(
   const moho::Rect2<int>& rect
 )
 {
+  ++gReconMapOutsideErases; // engine addition, sim_ReconMergeWalk
   // No map re-seed: 0x005C05A0 walks the orphan list straight away.
   //
   // Orphans (0x005C05C0..0x005C0637): one inside the rect leaves the list
