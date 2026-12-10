@@ -939,3 +939,53 @@ do
         })
     end
 end
+
+-- Windowed Menu & Lobby: switches to windowed mode in the launcher, main menu, and lobby,
+-- restoring Primary Adapter when a real match starts.
+do
+    local video = options and options.video
+    if video and video.items then
+        for _, item in video.items do
+            if item.key == 'primary_adapter' and item.set then
+                local oldSet = item.set
+                item.set = function(key, value, startup)
+                    oldSet(key, value, startup)
+                    if not startup then
+                        import('/scfa/modules/lua/ui/windowedmenu.lua').OnPrimaryAdapterChanged(value)
+                    end
+                end
+                break
+            end
+        end
+
+        if not HasOptionKey(video.items, 'windowed_menu') then
+            local position = table.getn(video.items) + 1
+            for index, item in video.items do
+                if item.key == 'lock_fullscreen_cursor_to_window' then
+                    position = index + 1
+                    break
+                end
+            end
+            table.insert(video.items, position, {
+                title = "Windowed Menu & Lobby",
+                key = 'windowed_menu',
+                type = 'toggle',
+                default = 0,
+                tip = "Automatically switches to windowed mode in the menu and lobby, restoring your Primary Adapter display mode when a match starts.",
+                set = function(key, value, startup)
+                    local WindowedMenu = import('/scfa/modules/lua/ui/windowedmenu.lua')
+                    import('/lua/user/prefs.lua').SetToCurrentProfile('WindowedLobby', value == 1 and 'true' or 'false')
+                    if not startup and not WindowedMenu.IsInRealGame() then
+                        WindowedMenu.Apply(value == 1)
+                    end
+                end,
+                custom = {
+                    states = {
+                        { text = "<LOC _Off>", key = 0 },
+                        { text = "<LOC _On>", key = 1 },
+                    },
+                },
+            })
+        end
+    end
+end
